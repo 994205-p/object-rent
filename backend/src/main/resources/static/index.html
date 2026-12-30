@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ObjectRent — Peer-to-Peer Rental Platform</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- AUTH SCREEN -->
+  <section id="auth-screen">
+    <div class="auth-card">
+      <div class="brand">
+        <div class="brand-logo">OR</div>
+        <div>
+          <h1>ObjectRent</h1>
+          <p class="muted-sm">Rent what you need. Share what you don't.</p>
+        </div>
+      </div>
+
+      <div class="auth-switch">
+        <button id="switch-login" class="active" onclick="switchAuth('login')">Sign In</button>
+        <button id="switch-register" onclick="switchAuth('register')">Create Account</button>
+      </div>
+
+      <div id="auth-alert" class="alert"></div>
+
+      <form id="login-form">
+        <div class="field">
+          <label>Email address</label>
+          <input type="email" id="login-email" placeholder="you@example.com" required />
+        </div>
+        <div class="field">
+          <label>Password</label>
+          <input type="password" id="login-password" placeholder="Enter password" required />
+        </div>
+        <button type="submit" class="btn btn-primary btn-full">Sign In</button>
+      </form>
+
+      <form id="register-form" style="display:none;">
+        <div class="field">
+          <label>Full Name</label>
+          <input type="text" id="reg-name" placeholder="Priya Nair" required />
+        </div>
+        <div class="field">
+          <label>Email address</label>
+          <input type="email" id="reg-email" placeholder="you@example.com" required />
+        </div>
+        <div class="field">
+          <label>Password</label>
+          <input type="password" id="reg-password" placeholder="Create a password" required />
+        </div>
+        <div class="field">
+          <label>Account Role</label>
+          <select id="reg-role">
+            <option value="USER">User — Browse, List &amp; Book</option>
+            <option value="ADMIN">Admin — Manage All Listings &amp; Bookings</option>
+          </select>
+        </div>
+        <button type="submit" class="btn btn-primary btn-full">Create Account</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- MAIN APP -->
+  <div id="app-screen" style="display:none;">
+    <header class="navbar">
+      <div class="brand-inline">
+        <div class="brand-logo sm">OR</div>
+        <span class="brand-text">ObjectRent</span>
+      </div>
+
+      <nav class="top-nav">
+        <button class="nav-link active" onclick="showPanel('browse', this)">Marketplace</button>
+        <button class="nav-link" onclick="showPanel('add', this)">+ List Object</button>
+        <button class="nav-link" onclick="showPanel('bookings', this)">Bookings</button>
+      </nav>
+
+      <div class="nav-actions">
+        <button class="btn btn-ghost btn-sm" id="theme-toggle" onclick="toggleTheme()">Dark</button>
+        <div class="user-chip">
+          <span id="nav-user-name"></span>
+          <span id="nav-user-role" class="role-pill"></span>
+        </div>
+        <button class="btn btn-ghost btn-sm" onclick="logout()">Logout</button>
+      </div>
+    </header>
+
+    <main class="container">
+      <div id="app-alert" class="alert"></div>
+
+      <!-- KPI STRIP -->
+      <section class="stats-grid">
+        <div class="stat-card">
+          <span class="stat-label">Total Listings</span>
+          <strong class="stat-value" id="stat-total">0</strong>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Available Now</span>
+          <strong class="stat-value accent-green" id="stat-available">0</strong>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Currently Booked</span>
+          <strong class="stat-value accent-amber" id="stat-booked">0</strong>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">My Listings</span>
+          <strong class="stat-value accent-blue" id="stat-mine">0</strong>
+        </div>
+      </section>
+
+      <!-- PANEL 1: MARKETPLACE -->
+      <section id="panel-browse" class="panel active">
+        <div class="toolbar">
+          <input type="text" id="search-input" placeholder="Search items by name, description, or address..." oninput="renderObjects()" />
+          <select id="category-filter" onchange="renderObjects()">
+            <option value="ALL">All Categories</option>
+            <option value="Electronics">Electronics</option>
+            <option value="Tools">Tools</option>
+            <option value="Camping">Camping</option>
+            <option value="Books">Books</option>
+            <option value="Sports">Sports</option>
+            <option value="Other">Other</option>
+          </select>
+          <select id="status-filter" onchange="renderObjects()">
+            <option value="ALL">All Statuses</option>
+            <option value="AVAILABLE">Available Only</option>
+            <option value="BOOKED">Booked Only</option>
+            <option value="MINE">My Listings</option>
+          </select>
+        </div>
+        <div id="objects-grid" class="card-grid"></div>
+      </section>
+
+      <!-- PANEL 2: ADD / EDIT OBJECT -->
+      <section id="panel-add" class="panel">
+        <div class="form-card">
+          <h2 id="obj-form-title">List a New Object</h2>
+          <p class="muted-sm" style="margin-bottom:18px;">Add pickup/return address so renters know where to collect and return the item.</p>
+          <form id="obj-form">
+            <input type="hidden" id="obj-id" />
+            <div class="field">
+              <label>Object Name</label>
+              <input type="text" id="obj-name" placeholder="e.g. Sony A7 III Camera" required />
+            </div>
+            <div class="form-row">
+              <div class="field">
+                <label>Category</label>
+                <select id="obj-category">
+                  <option value="Electronics">Electronics</option>
+                  <option value="Tools">Tools</option>
+                  <option value="Camping">Camping</option>
+                  <option value="Books">Books</option>
+                  <option value="Sports">Sports</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Daily Price (₹)</label>
+                <input type="number" id="obj-price" step="0.01" min="1" placeholder="350" required />
+              </div>
+            </div>
+            <div class="field">
+              <label>Pickup &amp; Return Address</label>
+              <input type="text" id="obj-address" placeholder="e.g. 12 Main Road, Gandhipuram, Coimbatore" required />
+            </div>
+            <div class="field">
+              <label>Description</label>
+              <textarea id="obj-desc" rows="3" placeholder="Condition, included accessories, pickup timing..."></textarea>
+            </div>
+            <div class="btn-group">
+              <button type="submit" class="btn btn-primary" id="obj-submit-btn">Publish Listing</button>
+              <button type="button" class="btn btn-ghost" id="obj-cancel-btn" style="display:none;" onclick="resetObjectForm()">Cancel</button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- PANEL 3: BOOKINGS -->
+      <section id="panel-bookings" class="panel">
+        <div class="section-head">
+          <h2 id="bookings-title">My Bookings &amp; Listing Rentals</h2>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Object &amp; Address</th>
+                <th>Contact (Owner / Renter)</th>
+                <th>Period</th>
+                <th>Total &amp; Payment</th>
+                <th>Status</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="bookings-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- BOOKING MODAL -->
+  <div id="book-modal" class="modal-backdrop">
+    <div class="modal">
+      <h3 id="modal-obj-name">Book Object</h3>
+      <p id="modal-obj-rate" class="muted-sm" style="margin-bottom:6px;"></p>
+      <p id="modal-obj-address" class="muted-sm" style="margin-bottom:14px;"></p>
+      <form id="book-form">
+        <input type="hidden" id="book-obj-id" />
+        <input type="hidden" id="book-obj-price" />
+        <div class="form-row">
+          <div class="field">
+            <label>Start Date</label>
+            <input type="date" id="book-start" required onchange="updatePricePreview()" />
+          </div>
+          <div class="field">
+            <label>End Date</label>
+            <input type="date" id="book-end" required onchange="updatePricePreview()" />
+          </div>
+        </div>
+        <div class="price-preview">
+          <span>Estimated Total</span>
+          <strong id="book-total-preview">₹0.00</strong>
+        </div>
+        <div class="field">
+          <label>Payment Method</label>
+          <select id="book-payment-method">
+            <option value="UPI">UPI (Paid Now)</option>
+            <option value="Card">Credit / Debit Card (Paid Now)</option>
+            <option value="Cash on Pickup">Cash on Pickup (Pay Later)</option>
+          </select>
+        </div>
+        <div class="btn-group right">
+          <button type="button" class="btn btn-ghost" onclick="closeBookModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary">Confirm Booking</button>
+        </div>
+        
+      </form>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

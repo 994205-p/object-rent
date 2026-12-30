@@ -1,0 +1,29 @@
+services:
+  db:
+    image: postgres:16
+    container_name: objectrent-db
+    environment:
+      POSTGRES_DB: objectrent
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgrespassword
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  app:
+    build: ./backend
+    container_name: objectrent-app
+    ports:
+      - "8080:8080"
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_NAME: objectrent
+      DB_USER: postgres
+      DB_PASSWORD: postgrespassword
+    depends_on:
+      - db
+
+volumes:
+  postgres_data:
