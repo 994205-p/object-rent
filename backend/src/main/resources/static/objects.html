@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ObjectRent - Manage Objects</title>
+  <style>
+    * { box-sizing: border-box; font-family: Arial, sans-serif; }
+    body { max-width: 900px; margin: 30px auto; padding: 0 20px; background: #f4f6f9; color: #222; }
+    h1 { margin-bottom: 5px; }
+    .subtitle { color: #555; margin-bottom: 20px; }
+    .card { background: #fff; padding: 20px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); margin-bottom: 20px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .full { grid-column: 1 / -1; }
+    input, select, textarea { width: 100%; padding: 9px; border: 1px solid #ccc; border-radius: 6px; font-size: 14px; }
+    button { padding: 9px 16px; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; }
+    .btn-primary { background: #2563eb; color: #fff; }
+    .btn-secondary { background: #e5e7eb; color: #222; }
+    .btn-edit { background: #f59e0b; color: #fff; padding: 6px 10px; font-size: 12px; }
+    .btn-delete { background: #dc2626; color: #fff; padding: 6px 10px; font-size: 12px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+    th, td { text-align: left; padding: 10px; border-bottom: 1px solid #eee; }
+    .badge { padding: 4px 8px; border-radius: 12px; font-size: 12px; font-weight: bold; }
+    .avail-true { background: #dcfce7; color: #166534; }
+    .avail-false { background: #fee2e2; color: #991b1b; }
+  </style>
+</head>
+<body>
+  <h1>ObjectRent — Object Management</h1>
+  <p class="subtitle">Member 2 Module: Add, Edit, Delete, and manage rental prices</p>
+
+  <div class="card">
+    <h3 id="form-title">Add New Object</h3>
+    <form id="object-form" class="form-grid">
+      <input type="hidden" id="object-id" />
+      <input type="text" id="name" placeholder="Object Name (e.g. DSLR Camera)" required />
+      <select id="category" required>
+        <option value="Electronics">Electronics</option>
+        <option value="Tools">Tools</option>
+        <option value="Camping">Camping</option>
+        <option value="Books">Books</option>
+        <option value="Sports">Sports</option>
+        <option value="Other">Other</option>
+      </select>
+      <input type="number" id="dailyPrice" placeholder="Daily Price (₹)" step="0.01" min="1" required />
+      <select id="available">
+        <option value="true">Available</option>
+        <option value="false">Unavailable</option>
+      </select>
+      <textarea id="description" class="full" rows="2" placeholder="Short description..."></textarea>
+      <div class="full">
+        <button type="submit" class="btn-primary" id="submit-btn">Add Object</button>
+        <button type="button" class="btn-secondary" id="cancel-btn" style="display:none;" onclick="resetForm()">Cancel</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="card">
+    <h3>Listed Objects</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Name</th>
+          <th>Category</th>
+          <th>Daily Price</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="objects-table-body"></tbody>
+    </table>
+  </div>
+
+  <script>
+    const API_URL = '/api/objects';
+
+    async function loadObjects() {
+      const res = await fetch(API_URL);
+      const objects = await res.json();
+      const tbody = document.getElementById('objects-table-body');
+      tbody.innerHTML = '';
+
+      if (objects.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6">No objects listed yet.</td></tr>';
+        return;
+      }
+
+      objects.forEach(obj => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${obj.id}</td>
+          <td><strong>${obj.name}</strong><br><small style="color:#666">${obj.description || ''}</small></td>
+          <td>${obj.category}</td>
+          <td>₹${Number(obj.dailyPrice).toFixed(2)}/day</td>
+          <td><span class="badge ${obj.available ? 'avail-true' : 'avail-false'}">${obj.available ? 'Available' : 'Unavailable'}</span></td>
+          <td>
+            <button class="btn-edit" onclick='editObject(${JSON.stringify(obj)})'>Edit</button>
+            <button class="btn-delete" onclick="deleteObject(${obj.id})">Delete</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    document.getElementById('object-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('object-id').value;
+      const payload = {
+        name: document.getElementById('name').value.trim(),
+        category: document.getElementById('category').value,
+        dailyPrice: parseFloat(document.getElementById('dailyPrice').value),
+        available: document.getElementById('available').value === 'true',
+        description: document.getElementById('description').value.trim()
+      };
+
+      const method = id ? 'PUT' : 'POST';
+      const url = id ? `${API_URL}/${id}` : API_URL;
+
+      await fetch(url, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+
+      resetForm();
+      loadObjects();
+    });
+
+    function editObject(obj) {
+      document.getElementById('form-title').textContent = `Edit Object #${obj.id}`;
+      document.getElementById('object-id').value = obj.id;
+      document.getElementById('name').value = obj.name;
+      document.getElementById('category').value = obj.category;
+      document.getElementById('dailyPrice').value = obj.dailyPrice;
+      document.getElementById('available').value = String(obj.available);
+      document.getElementById('description').value = obj.description || '';
+      document.getElementById('submit-btn').textContent = 'Update Object';
+      document.getElementById('cancel-btn').style.display = 'inline-block';
+    }
+
+    async function deleteObject(id) {
+      if (!confirm(`Delete object #${id}?`)) return;
+      await fetch(`${API_URL}/${id}`, { method: 'DELETE' });
+      loadObjects();
+    }
+
+    function resetForm() {
+      document.getElementById('object-form').reset();
+      document.getElementById('object-id').value = '';
+      document.getElementById('form-title').textContent = 'Add New Object';
+      document.getElementById('submit-btn').textContent = 'Add Object';
+      document.getElementById('cancel-btn').style.display = 'none';
+    }
+
+    loadObjects();
+  </script>
+</body>
+</html>
